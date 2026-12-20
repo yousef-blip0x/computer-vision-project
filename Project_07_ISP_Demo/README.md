@@ -35,6 +35,10 @@ Outputs are saved in `output/`.
 ## Input note
 The bundled sample is a simulated RGGB mosaic, not a camera manufacturer's RAW file. A real sensor file requires knowledge of its Bayer pattern, bit depth, black level, and camera-specific metadata.
 
+## Observed demo result
+
+The default bilinear demosaicing path and the edge-aware alternative (tested with gamma 2.0) both completed on the generated RGGB sample and saved processed images. This is an end-to-end pipeline check, not a calibrated colour-accuracy benchmark.
+
 ## Limitations
 This educational ISP uses simplified fixed white-balance gains and gamma. It is not a full camera pipeline and should not be presented as calibrated colour science.
 
