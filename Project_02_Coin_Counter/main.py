@@ -119,21 +119,31 @@ def detect_contours(image):
     diagnostics = []
     for contour in contours:
         area = float(cv2.contourArea(contour))
-        if not minimum_area <= area <= maximum_area:
-            continue
-
         perimeter = float(cv2.arcLength(contour, True))
-        if perimeter <= 0:
-            continue
-
-        circularity = 4.0 * np.pi * area / (perimeter * perimeter)
         (cx, cy), radius = cv2.minEnclosingCircle(contour)
-        if not minimum_radius <= radius <= maximum_radius:
-            continue
-
         x, y, bw, bh = cv2.boundingRect(contour)
         aspect = max(bw, bh) / max(1.0, min(bw, bh))
         fill_ratio = area / max(1.0, np.pi * radius * radius)
+        circularity = (
+            4.0 * np.pi * area / (perimeter * perimeter)
+            if perimeter > 0 else 0.0
+        )
+
+        reasons = []
+        if area < minimum_area:
+            reasons.append("area-too-small")
+        if area > maximum_area:
+            reasons.append("area-too-large")
+        if radius < minimum_radius:
+            reasons.append("radius-too-small")
+        if radius > maximum_radius:
+            reasons.append("radius-too-large")
+        if circularity < 0.38:
+            reasons.append("low-circularity")
+        if aspect > 1.55:
+            reasons.append("non-circular-bounds")
+        if fill_ratio < 0.30:
+            reasons.append("low-fill")
 
         diagnostics.append({
             "area": round(area),
@@ -141,15 +151,17 @@ def detect_contours(image):
             "circularity": round(float(circularity), 3),
             "aspect": round(float(aspect), 3),
             "fill": round(float(fill_ratio), 3),
+            "bbox": [int(bw), int(bh)],
+            "decision": "accept" if not reasons else ",".join(reasons),
         })
 
-        if circularity >= 0.38 and aspect <= 1.55 and fill_ratio >= 0.30:
+        if not reasons:
             detections.append(
                 (int(round(cx)), int(round(cy)), int(round(radius)))
             )
 
-    return deduplicate_circles(detections), mask, threshold, diagnostics
-
+    diagnostics.sort(key=lambda item: item["area"], reverse=True)
+    return deduplicate_circles(detections), mask, threshold, diagnostics[:12], len(contours)
 
 def classify_radius(radius, classes):
     for item in classes:
@@ -215,10 +227,11 @@ def main():
     if args.method == "hough":
         circles = detect_hough(image)
     else:
-        circles, mask, threshold, diagnostics = detect_contours(image)
+        circles, mask, threshold, diagnostics, contour_count = detect_contours(image)
         print(f"Background-distance threshold: {threshold}")
         print(f"Foreground mask coverage: {np.count_nonzero(mask) / mask.size:.1%}")
-        print(f"Candidate contour diagnostics: {diagnostics}")
+        print(f"External contours found: {contour_count}")
+        print(f"Largest contour diagnostics (up to 12): {diagnostics}")
 
     annotated = image.copy()
     totals = {}
