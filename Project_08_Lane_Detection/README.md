@@ -30,6 +30,10 @@ Outputs are saved in `output/`.
 
 ![Sobel edge alternative](output/lane_detection_sobel.jpg)
 
+## Observed demo result
+
+On the generated single-frame road sample, the Canny mode reported **LANE POSITION OK**, normalized offset 0.000, and 15 Hough line segments. The Sobel alternative reported **LANE POSITION OK**, offset -0.001, and 103 segments. These offsets are image-space values, not calibrated vehicle distances.
+
 ## Limitations
 This is a single-frame classical baseline. It does not track lanes over time, estimate metric road geometry, or guarantee safe driving decisions. Shadows, worn paint, curves, weather, and vehicle occlusion can cause errors.
 
