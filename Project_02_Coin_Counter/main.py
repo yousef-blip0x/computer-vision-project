@@ -52,6 +52,55 @@ def detect_hough(image):
     return deduplicate_circles(candidates)
 
 
+def detect_hough_validated(image):
+    """
+    Hybrid main mode:
+    1. Generate Hough circle proposals from the blurred grayscale image.
+    2. Use the independently segmented outer coin regions to reject inner rings
+       and duplicate decorative circles.
+    3. Keep the contour's outer-boundary geometry for the final measurement.
+
+    Raw Hough output remains available with --method hough-raw.
+    """
+    raw_candidates = detect_hough(image)
+    contour_result = detect_contours(image)
+    contour_candidates = contour_result[0]
+
+    validated = []
+    match_details = []
+    for cx, cy, cr in contour_candidates:
+        nearby = []
+        for hx, hy, hr in raw_candidates:
+            distance = float(np.hypot(cx - hx, cy - hy))
+            radius_ratio = min(cr, hr) / max(cr, hr)
+            distance_limit = max(52.0, 0.45 * cr)
+
+            if distance <= distance_limit and radius_ratio >= 0.45:
+                score = (distance / max(cr, 1.0)) + abs(1.0 - radius_ratio)
+                nearby.append((score, hx, hy, hr, distance, radius_ratio))
+
+        if nearby:
+            best = min(nearby, key=lambda item: item[0])
+            validated.append((cx, cy, cr))
+            match_details.append({
+                "contour_center": [cx, cy],
+                "hough_center": [best[1], best[2]],
+                "contour_radius": cr,
+                "hough_radius": best[3],
+                "center_distance": round(best[4], 1),
+                "radius_ratio": round(best[5], 2),
+                "status": "Hough-supported outer coin",
+            })
+        else:
+            match_details.append({
+                "contour_center": [cx, cy],
+                "contour_radius": cr,
+                "status": "contour fallback; no nearby Hough proposal",
+            })
+
+    return validated, len(raw_candidates), len(validated), match_details
+
+
 def create_foreground_mask(image):
     """
     Estimate the background from border pixels in Lab space, then segment
@@ -289,7 +338,12 @@ def main():
         description="Coin counter using Hough circles or contour segmentation"
     )
     parser.add_argument("--image", default="images/coins_demo.jpg")
-    parser.add_argument("--method", choices=["hough", "contours"], default="hough")
+    parser.add_argument(
+        "--method",
+        choices=["hough", "hough-raw", "contours"],
+        default="hough",
+        help="hough = Hough proposals validated by outer contours; hough-raw = unfiltered Hough; contours = segmentation alternative",
+    )
     parser.add_argument("--no-display", action="store_true")
     args = parser.parse_args()
 
@@ -311,8 +365,16 @@ def main():
 
     diagnostics = []
     mask = None
+    component_debug = None
     if args.method == "hough":
+        circles, raw_count, validated_count, match_details = detect_hough_validated(image)
+        print(f"Raw Hough proposals: {raw_count}")
+        print(f"Hough-supported / contour-validated coin candidates: {validated_count}")
+        print("Hybrid matching diagnostics:", match_details)
+        print("Detection pipeline: Hough proposals + contour outer-boundary validation")
+    elif args.method == "hough-raw":
         circles = detect_hough(image)
+        print(f"Unfiltered raw Hough candidates: {len(circles)}")
     else:
         (
             circles, mask, threshold, diagnostics, component_count,
@@ -362,7 +424,10 @@ def main():
 
     output = ROOT / "output"
     output.mkdir(exist_ok=True)
-    target = output / f"coin_counter_{args.method}.jpg"
+    target = output / (
+        "coin_counter_hough.jpg" if args.method == "hough"
+        else f"coin_counter_{args.method}.jpg"
+    )
     cv2.imwrite(str(target), annotated)
 
     print(f"Detection method: {args.method}")
