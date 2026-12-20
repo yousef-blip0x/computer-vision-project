@@ -40,6 +40,7 @@ def main():
     parser=argparse.ArgumentParser(description="Bubble sheet OMR grader")
     parser.add_argument("--image",default="images/bubble_sheet.jpg")
     parser.add_argument("--threshold",choices=["adaptive","otsu"],default="adaptive")
+    parser.add_argument("--no-display",action="store_true")
     args=parser.parse_args()
     path=Path(args.image)
     if not path.is_absolute(): path=ROOT/path
@@ -91,9 +92,10 @@ def main():
     for row in per_question:
         print(f"Q{row['question']}: selected={row['selected']} key={row['key']} status={row['status']} ratios={row['fill_ratios']}")
     print("Saved:",out)
-    cv2.imshow("Graded Bubble Sheet",annotated)
-    cv2.imshow("OMR Threshold",binary)
-    cv2.waitKey(0); cv2.destroyAllWindows()
+    if not args.no_display:
+        cv2.imshow("Graded Bubble Sheet",annotated)
+        cv2.imshow("OMR Threshold",binary)
+        cv2.waitKey(0); cv2.destroyAllWindows()
 
 if __name__=="__main__":
     main()

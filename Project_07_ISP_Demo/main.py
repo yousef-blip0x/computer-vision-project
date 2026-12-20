@@ -29,6 +29,7 @@ def main():
     parser.add_argument("--image", default="images/bayer_raw.png")
     parser.add_argument("--demosaic", choices=["bilinear","edge"], default="bilinear")
     parser.add_argument("--gamma", type=float, default=2.2)
+    parser.add_argument("--no-display", action="store_true")
     args = parser.parse_args()
     path = Path(args.image)
     if not path.is_absolute(): path = ROOT / path
@@ -45,10 +46,11 @@ def main():
     print("ISP pipeline: black-level correction -> demosaic -> white balance -> gamma")
     print("Demosaic alternative:", args.demosaic, "| gamma:", args.gamma)
     print("Saved:", out)
-    cv2.imshow("Bayer Mosaic (grayscale view)", raw)
-    cv2.imshow("Processed ISP Output", result)
-    cv2.waitKey(0)
-    cv2.destroyAllWindows()
+    if not args.no_display:
+        cv2.imshow("Bayer Mosaic (grayscale view)", raw)
+        cv2.imshow("Processed ISP Output", result)
+        cv2.waitKey(0)
+        cv2.destroyAllWindows()
 
 if __name__ == "__main__":
     main()

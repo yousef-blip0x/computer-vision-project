@@ -29,6 +29,7 @@ def main():
     parser.add_argument("--image",default="images/court_sample.jpg")
     parser.add_argument("--player",nargs=2,type=float,metavar=("X","Y"),
                         help="Optional player point in normalized image coordinates (0..1)")
+    parser.add_argument("--no-display",action="store_true")
     args=parser.parse_args()
     path=Path(args.image)
     if not path.is_absolute(): path=ROOT/path
@@ -62,9 +63,10 @@ def main():
     print("Court boundary corners:",corners.astype(int).tolist())
     print("Hough line segments in top-down view:",0 if lines is None else len(lines))
     print("Saved top-down tactical view:",out)
-    cv2.imshow("Original Court",image)
-    cv2.imshow("Top-Down Court",overlay)
-    cv2.waitKey(0); cv2.destroyAllWindows()
+    if not args.no_display:
+        cv2.imshow("Original Court",image)
+        cv2.imshow("Top-Down Court",overlay)
+        cv2.waitKey(0); cv2.destroyAllWindows()
 
 if __name__=="__main__":
     main()

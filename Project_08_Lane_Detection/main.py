@@ -38,6 +38,7 @@ def main():
     parser = argparse.ArgumentParser(description="Classical lane detector")
     parser.add_argument("--image", default="images/road_sample.jpg")
     parser.add_argument("--edge", choices=["canny","sobel"], default="canny")
+    parser.add_argument("--no-display", action="store_true")
     args = parser.parse_args()
     path = Path(args.image)
     if not path.is_absolute(): path = ROOT / path
@@ -80,9 +81,10 @@ def main():
     cv2.imwrite(str(out/"edges_roi.png"),masked)
     print("Edge method:",args.edge,"| Hough segments:",0 if lines is None else len(lines))
     print("Saved:",out)
-    cv2.imshow("Lane Detection",result)
-    cv2.imshow("ROI Edges",masked)
-    cv2.waitKey(0); cv2.destroyAllWindows()
+    if not args.no_display:
+        cv2.imshow("Lane Detection",result)
+        cv2.imshow("ROI Edges",masked)
+        cv2.waitKey(0); cv2.destroyAllWindows()
 
 if __name__ == "__main__":
     main()
