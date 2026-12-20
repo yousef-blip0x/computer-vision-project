@@ -41,6 +41,7 @@ def main():
     parser.add_argument("--pixels-per-cm", type=float, default=20.0,
                         help="Calibration scale; measure a known ruler segment in the image")
     parser.add_argument("--method", choices=["hsv","otsu"], default="hsv")
+    parser.add_argument("--no-display", action="store_true")
     args = parser.parse_args()
     if args.pixels_per_cm <= 0:
         raise SystemExit("--pixels-per-cm must be positive")
@@ -84,10 +85,11 @@ def main():
         print(f"Fruit {i}: {major:.2f} x {minor:.2f} cm; color category: {label}")
     print(f"Calibration: {args.pixels_per_cm:.2f} pixels/cm (must be measured for real photos)")
     print("Saved results to:", out)
-    cv2.imshow("Fruit Sizer", annotated)
-    cv2.imshow("Segmentation Mask", mask)
-    cv2.waitKey(0)
-    cv2.destroyAllWindows()
+    if not args.no_display:
+        cv2.imshow("Fruit Sizer", annotated)
+        cv2.imshow("Segmentation Mask", mask)
+        cv2.waitKey(0)
+        cv2.destroyAllWindows()
 
 if __name__ == "__main__":
     main()

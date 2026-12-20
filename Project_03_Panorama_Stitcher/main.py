@@ -60,6 +60,7 @@ def main():
     parser = argparse.ArgumentParser(description="Multi-image panorama stitcher")
     parser.add_argument("--images", nargs="*", default=["images/view_1.jpg","images/view_2.jpg","images/view_3.jpg"])
     parser.add_argument("--method", choices=["sift","orb"], default="sift")
+    parser.add_argument("--no-display", action="store_true")
     args = parser.parse_args()
     paths = [Path(p) if Path(p).is_absolute() else ROOT / p for p in args.images]
     if not all(p.exists() for p in paths):
@@ -81,9 +82,10 @@ def main():
     cv2.imwrite(str(target), panorama)
     print("Saved:", target)
     print(f"Total RANSAC inliers: {total_inliers}/{total_matches}")
-    cv2.imshow("Panorama", panorama)
-    cv2.waitKey(0)
-    cv2.destroyAllWindows()
+    if not args.no_display:
+        cv2.imshow("Panorama", panorama)
+        cv2.waitKey(0)
+        cv2.destroyAllWindows()
 
 if __name__ == "__main__":
     main()

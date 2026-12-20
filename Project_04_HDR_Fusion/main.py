@@ -10,6 +10,7 @@ def main():
     parser = argparse.ArgumentParser(description="Multi-exposure HDR fusion")
     parser.add_argument("--images", nargs="*", default=[
         "images/exposure_dark.jpg","images/exposure_normal.jpg","images/exposure_bright.jpg"])
+    parser.add_argument("--no-display", action="store_true")
     args = parser.parse_args()
     paths = [Path(p) if Path(p).is_absolute() else ROOT / p for p in args.images]
     if not all(p.exists() for p in paths):
@@ -41,10 +42,11 @@ def main():
     print("Saved HDR outputs:", out)
     print("Main method: Mertens exposure fusion")
     print("Alternative: per-pixel exposure-weighted average")
-    cv2.imshow("Mertens HDR Fusion", fusion)
-    cv2.imshow("Weighted Average Alternative", alternative)
-    cv2.waitKey(0)
-    cv2.destroyAllWindows()
+    if not args.no_display:
+        cv2.imshow("Mertens HDR Fusion", fusion)
+        cv2.imshow("Weighted Average Alternative", alternative)
+        cv2.waitKey(0)
+        cv2.destroyAllWindows()
 
 if __name__ == "__main__":
     main()

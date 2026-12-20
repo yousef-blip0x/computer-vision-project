@@ -54,6 +54,7 @@ def main():
     parser = argparse.ArgumentParser(description="ID and luggage-tag perspective rectifier")
     parser.add_argument("--image", default="images/sample_tag.jpg")
     parser.add_argument("--method", choices=["clahe", "histogram"], default="clahe")
+    parser.add_argument("--no-display", action="store_true")
     args = parser.parse_args()
     path = Path(args.image)
     if not path.is_absolute():
@@ -80,10 +81,11 @@ def main():
     print("Rectified card saved to:", out)
     print("Contrast method:", args.method)
     print("Privacy: the bundled sample contains fictional demo data only.")
-    cv2.imshow("Rectified Card", color)
-    cv2.imshow("Enhanced Grayscale", enhanced)
-    cv2.waitKey(0)
-    cv2.destroyAllWindows()
+    if not args.no_display:
+        cv2.imshow("Rectified Card", color)
+        cv2.imshow("Enhanced Grayscale", enhanced)
+        cv2.waitKey(0)
+        cv2.destroyAllWindows()
 
 if __name__ == "__main__":
     main()
