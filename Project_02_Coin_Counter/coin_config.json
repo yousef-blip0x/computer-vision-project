@@ -1,8 +1,11 @@
 {
-  "note": "Illustrative pixel-radius bins for the generated demo only. They are NOT verified Egyptian coin specifications. Recalibrate for real photographs using a known reference object.",
+  "note": "Pixel-radius ranges below are visual size groups measured from the five-coin illustrative sample and the generated six-coin demo. They are not verified Egyptian currency denominations. Money totals are disabled until coin identity and physical scale are calibrated.",
+  "money_calculation_enabled": false,
   "classes": [
-    {"name": "25 piastres (demo class)", "value_egp": 0.25, "min_radius_px": 32, "max_radius_px": 44},
-    {"name": "50 piastres (demo class)", "value_egp": 0.50, "min_radius_px": 45, "max_radius_px": 57},
-    {"name": "1 EGP (demo class)", "value_egp": 1.00, "min_radius_px": 58, "max_radius_px": 72}
+    {"name": "Small coin (visual size group)", "value_egp": 0.0, "min_radius_px": 100, "max_radius_px": 124},
+    {"name": "Large coin (visual size group)", "value_egp": 0.0, "min_radius_px": 125, "max_radius_px": 165},
+    {"name": "Synthetic demo size group A", "value_egp": 0.0, "min_radius_px": 32, "max_radius_px": 44},
+    {"name": "Synthetic demo size group B", "value_egp": 0.0, "min_radius_px": 45, "max_radius_px": 57},
+    {"name": "Synthetic demo size group C", "value_egp": 0.0, "min_radius_px": 58, "max_radius_px": 72}
   ]
 }
