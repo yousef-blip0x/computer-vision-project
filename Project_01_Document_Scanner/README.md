@@ -178,4 +178,4 @@ Implementing manual corner selection and comparing adaptive thresholding with Ot
 **Course:** CSE381 – Computer Vision  
 **University:** MSA University  
 **Project:** Individual Computer Vision Portfolio  
-**Author:** Yousef Mohamed 237575
+**Author:** Yousef Mohamed

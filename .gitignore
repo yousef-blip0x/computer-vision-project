@@ -1,7 +1,11 @@
+# Required exclusions and local-only files
 .venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
 .ipynb_checkpoints/
 .vscode/
 .DS_Store
+Thumbs.db
 *.tmp
+.env
