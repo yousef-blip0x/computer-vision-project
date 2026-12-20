@@ -32,6 +32,10 @@ Outputs are written to `output/`.
 ## Calibration
 For a real photograph, put a ruler or reference card on the same plane as the fruit. Measure a known segment in pixels and divide by its real length in centimetres to obtain pixels/cm. The default 20 pixels/cm value belongs only to the generated sample.
 
+## Observed demo result
+
+On the bundled generated sample, HSV segmentation detected five fruit-like objects using the sample's 20 pixels/cm scale. The Otsu alternative detected four foreground objects. The count difference shows that the segmentation methods produce different masks on this sample; it is not a real-world accuracy measurement.
+
 ## Limitations
 Perspective, shadows, overlapping fruit, background colours similar to the fruit, and inaccurate calibration affect measurements. The generated example is synthetic, not a measured food-quality dataset.
 
