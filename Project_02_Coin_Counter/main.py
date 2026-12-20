@@ -307,6 +307,7 @@ def main():
     config = json.loads(
         (ROOT / "coin_config.json").read_text(encoding="utf-8")
     )
+    money_calculation_enabled = bool(config.get("money_calculation_enabled", False))
 
     diagnostics = []
     mask = None
@@ -332,7 +333,8 @@ def main():
         item = classify_radius(radius, config["classes"])
         name = item["name"]
         totals[name] = totals.get(name, 0) + 1
-        total_value += float(item["value_egp"])
+        if money_calculation_enabled:
+            total_value += float(item.get("value_egp", 0.0))
 
         color = (30, 180, 30) if name != "Unknown / needs calibration" else (0, 0, 220)
         cv2.circle(annotated, (x, y), radius, color, 3, cv2.LINE_AA)
@@ -348,9 +350,14 @@ def main():
         annotated, f"Coin candidates: {len(circles)}", (18, 28),
         cv2.FONT_HERSHEY_SIMPLEX, 0.72, (20, 20, 20), 2, cv2.LINE_AA
     )
+    summary_text = (
+        f"Illustrative total: EGP {total_value:.2f}"
+        if money_calculation_enabled
+        else "Visual size groups only - denomination unverified"
+    )
     cv2.putText(
-        annotated, f"Illustrative total: EGP {total_value:.2f}", (18, 58),
-        cv2.FONT_HERSHEY_SIMPLEX, 0.65, (20, 20, 20), 2, cv2.LINE_AA
+        annotated, summary_text, (18, 58),
+        cv2.FONT_HERSHEY_SIMPLEX, 0.52, (20, 20, 20), 2, cv2.LINE_AA
     )
 
     output = ROOT / "output"
@@ -369,7 +376,10 @@ def main():
         )
     for name, count in sorted(totals.items()):
         print(f"{name}: {count}")
-    print(f"Illustrative total: EGP {total_value:.2f}")
+    if money_calculation_enabled:
+        print(f"Illustrative total: EGP {total_value:.2f}")
+    else:
+        print("Monetary total: not calculated (coin denominations are unverified).")
     print("Saved:", target)
 
     if mask is not None:
