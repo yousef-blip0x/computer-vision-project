@@ -31,6 +31,10 @@ If the default bracket is missing, `sample_data.py` generates a synthetic three-
 ## Real capture guidance
 Use three or more photos of the same static scene with different exposure settings. Keep the camera fixed; moving objects and camera motion can cause ghosting. For a phone, use exposure compensation or manual exposure while keeping focus and framing consistent.
 
+## Observed demo result
+
+The default synthetic three-exposure sample completed both the Mertens fusion pipeline and the pixel-wise exposure-weighted baseline, producing both saved output images. This confirms that the two implementations run end to end; no quantitative HDR-quality score or real-scene benchmark was calculated.
+
 ## Limitations
 The bundled images are synthetic and demonstrate the algorithmic workflow. Real HDR quality depends on a properly captured exposure bracket, alignment, camera response, and motion handling.
 
