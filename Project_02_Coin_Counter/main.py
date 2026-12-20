@@ -150,10 +150,21 @@ def detect_contours(image):
     minimum_radius = max(14, int(min(h, w) * 0.018))
     maximum_radius = int(min(h, w) * 0.24)
 
-    component_count, labels, stats, _ = cv2.connectedComponentsWithStats(
+    component_count, labels, stats, centroids = cv2.connectedComponentsWithStats(
         mask, connectivity=8
     )
     component_count -= 1
+
+    # Colour-code each connected foreground component for visual debugging.
+    component_debug = np.zeros((h, w, 3), dtype=np.uint8)
+    for label in range(1, component_count + 1):
+        colour = (
+            int((label * 67) % 220 + 25),
+            int((label * 113) % 220 + 25),
+            int((label * 149) % 220 + 25),
+        )
+        component_debug[labels == label] = colour
+
     candidate_regions = []
 
     # Prefer directly separated components. Use watershed if the mask still
@@ -207,6 +218,8 @@ def detect_contours(image):
 
         diagnostics.append({
             "region": region_index,
+            "center": [int(round(cx)), int(round(cy))],
+            "bbox_origin": [int(x), int(y)],
             "area": round(area),
             "radius": round(float(radius), 1),
             "circularity": round(float(circularity), 3),
@@ -231,6 +244,7 @@ def detect_contours(image):
         seed_count,
         watershed_count,
         split_method,
+        component_debug,
     )
 
 def classify_radius(radius, classes):
@@ -299,7 +313,7 @@ def main():
     else:
         (
             circles, mask, threshold, diagnostics, component_count,
-            seed_count, watershed_count, split_method
+            seed_count, watershed_count, split_method, component_debug
         ) = detect_contours(image)
         print(f"Background-distance threshold: {threshold}")
         print(f"Foreground mask coverage: {np.count_nonzero(mask) / mask.size:.1%}")
@@ -358,8 +372,11 @@ def main():
 
     if mask is not None:
         mask_path = output / "coin_mask_contours.png"
+        debug_path = output / "coin_components_debug.png"
         cv2.imwrite(str(mask_path), mask)
+        cv2.imwrite(str(debug_path), component_debug)
         print("Saved foreground mask:", mask_path)
+        print("Saved colour-coded component map:", debug_path)
 
     print("Radius classes are illustrative sample settings, not verified coin specifications.")
     print("Appearance cues describe colour/brightness only; they do not prove denomination.")
