@@ -32,6 +32,10 @@ Results are saved in `output/`.
 ## Input guidance and privacy
 Use a non-sensitive sample card or luggage tag, with all four edges visible and a plain background. Do not commit real ID numbers, addresses, faces, passport details, or other personal data to a public repository. Redact information before sharing.
 
+## Observed demo result
+
+Both the default CLAHE mode and the histogram-equalization alternative were run on the fictional sample card and produced rectified/enhanced output images. This verifies the geometric and contrast-processing paths on the demo input; the project does not perform OCR or validate text recognition.
+
 ## Limitations
 Strong glare, curved cards, cluttered backgrounds, occlusion, and low contrast can prevent reliable corner detection. CLAHE improves appearance but does not perform OCR or guarantee text recognition.
 
