@@ -20,7 +20,11 @@ def average_lane(lines, side, width, height):
     points = []
     if lines is None: return None
     for line in lines:
-        x1,y1,x2,y2 = line[0]
+        # OpenCV builds may return Hough lines as (N,1,4) or (N,4).
+        coordinates = np.asarray(line).reshape(-1)
+        if coordinates.size != 4:
+            continue
+        x1, y1, x2, y2 = coordinates.tolist()
         if x2 == x1: continue
         slope = (y2-y1)/(x2-x1)
         if (side == "left" and slope < -0.35) or (side == "right" and slope > 0.35):
