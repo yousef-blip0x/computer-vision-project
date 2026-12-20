@@ -11,17 +11,16 @@ ROOT = Path(__file__).resolve().parent
 
 
 def deduplicate_circles(circles):
-    """Keep the outermost circle when Hough detects inner coin decoration too."""
+    """Suppress nested/concentric circle candidates for the same coin."""
     kept = []
     for candidate in sorted(circles, key=lambda item: item[2], reverse=True):
         x, y, radius = candidate
         duplicate = False
         for kx, ky, kr in kept:
             distance = float(np.hypot(x - kx, y - ky))
-            radius_ratio = min(radius, kr) / max(radius, kr)
-            same_coin_region = distance < max(18.0, 0.52 * max(radius, kr))
-            similar_scale = radius_ratio >= 0.34
-            if same_coin_region and similar_scale:
+            ratio = min(radius, kr) / max(radius, kr)
+            same_region = distance < max(16.0, 0.48 * max(radius, kr))
+            if same_region and ratio >= 0.32:
                 duplicate = True
                 break
         if not duplicate:
@@ -33,25 +32,19 @@ def detect_hough(image):
     """Main detector: Gaussian blur followed by Hough Circle Transform."""
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     gray = cv2.GaussianBlur(gray, (9, 9), 2.0)
-
     short_side = min(gray.shape[:2])
-    min_radius = max(18, int(short_side * 0.025))
-    max_radius = max(min_radius + 5, int(short_side * 0.19))
-    min_distance = max(24, int(short_side * 0.055))
 
     circles = cv2.HoughCircles(
-        gray,
-        cv2.HOUGH_GRADIENT,
+        gray, cv2.HOUGH_GRADIENT,
         dp=1.15,
-        minDist=min_distance,
+        minDist=max(24, int(short_side * 0.065)),
         param1=120,
         param2=38,
-        minRadius=min_radius,
-        maxRadius=max_radius,
+        minRadius=max(16, int(short_side * 0.025)),
+        maxRadius=max(30, int(short_side * 0.22)),
     )
     if circles is None:
         return []
-
     candidates = [
         (int(x), int(y), int(radius))
         for x, y, radius in np.round(circles[0]).astype(int)
@@ -59,42 +52,71 @@ def detect_hough(image):
     return deduplicate_circles(candidates)
 
 
-def detect_contours(image):
+def create_foreground_mask(image):
     """
-    Alternative detector for coins on a light background.
-    It segments non-white/saturated foreground, closes small gaps, and filters
-    external contours by area, aspect ratio, circularity, and fill ratio.
+    Estimate the background colour from the image border, then segment
+    pixels with a significant Lab colour distance from that background.
+    This is less dependent on one fixed grayscale threshold.
     """
-    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
-    saturation = hsv[:, :, 1]
+    lab = cv2.cvtColor(image, cv2.COLOR_BGR2LAB)
+    h, w = lab.shape[:2]
+    band = max(3, min(h, w) // 35)
 
-    # A white tabletop is excluded; darker or coloured coin pixels are foreground.
-    foreground = ((gray < 238) | (saturation > 28)).astype(np.uint8) * 255
+    border_pixels = np.concatenate([
+        lab[:band, :, :].reshape(-1, 3),
+        lab[-band:, :, :].reshape(-1, 3),
+        lab[:, :band, :].reshape(-1, 3),
+        lab[:, -band:, :].reshape(-1, 3),
+    ], axis=0)
 
-    short_side = min(gray.shape[:2])
+    background_lab = np.median(border_pixels, axis=0).astype(np.float32)
+    distance = np.linalg.norm(lab.astype(np.float32) - background_lab, axis=2)
+    distance_u8 = np.clip(distance, 0, 255).astype(np.uint8)
+    distance_u8 = cv2.GaussianBlur(distance_u8, (5, 5), 0)
+
+    otsu_value, _ = cv2.threshold(
+        distance_u8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU
+    )
+    # Avoid accepting tiny compression/noise variations as foreground.
+    threshold = max(12, int(otsu_value))
+    _, mask = cv2.threshold(
+        distance_u8, threshold, 255, cv2.THRESH_BINARY
+    )
+
+    short_side = min(h, w)
     close_size = max(5, int(short_side * 0.012) | 1)
     close_kernel = cv2.getStructuringElement(
         cv2.MORPH_ELLIPSE, (close_size, close_size)
     )
-    open_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    open_kernel = cv2.getStructuringElement(
+        cv2.MORPH_ELLIPSE, (3, 3)
+    )
 
-    foreground = cv2.morphologyEx(
-        foreground, cv2.MORPH_CLOSE, close_kernel, iterations=2
+    mask = cv2.morphologyEx(
+        mask, cv2.MORPH_CLOSE, close_kernel, iterations=2
     )
-    foreground = cv2.morphologyEx(
-        foreground, cv2.MORPH_OPEN, open_kernel, iterations=1
+    mask = cv2.morphologyEx(
+        mask, cv2.MORPH_OPEN, open_kernel, iterations=1
     )
+    return mask, threshold, background_lab
+
+
+def detect_contours(image):
+    """Alternative detector: background segmentation + external contour geometry."""
+    mask, threshold, background_lab = create_foreground_mask(image)
+    h, w = image.shape[:2]
+    image_area = h * w
+    minimum_area = max(350.0, image_area * 0.0007)
+    maximum_area = image_area * 0.16
+    minimum_radius = max(14, int(min(h, w) * 0.018))
+    maximum_radius = int(min(h, w) * 0.24)
 
     contours, _ = cv2.findContours(
-        foreground, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+        mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
     )
 
-    image_area = gray.shape[0] * gray.shape[1]
-    minimum_area = max(500.0, image_area * 0.001)
-    maximum_area = image_area * 0.20
     detections = []
-
+    diagnostics = []
     for contour in contours:
         area = float(cv2.contourArea(contour))
         if not minimum_area <= area <= maximum_area:
@@ -106,20 +128,27 @@ def detect_contours(image):
 
         circularity = 4.0 * np.pi * area / (perimeter * perimeter)
         (cx, cy), radius = cv2.minEnclosingCircle(contour)
-        if radius < max(16, short_side * 0.02) or radius > short_side * 0.22:
+        if not minimum_radius <= radius <= maximum_radius:
             continue
 
-        rect = cv2.minAreaRect(contour)
-        rw, rh = rect[1]
-        if min(rw, rh) <= 0:
-            continue
-        aspect = max(rw, rh) / min(rw, rh)
-        fill_ratio = area / (np.pi * radius * radius)
+        x, y, bw, bh = cv2.boundingRect(contour)
+        aspect = max(bw, bh) / max(1.0, min(bw, bh))
+        fill_ratio = area / max(1.0, np.pi * radius * radius)
 
-        if circularity >= 0.48 and aspect <= 1.35 and fill_ratio >= 0.38:
-            detections.append((int(round(cx)), int(round(cy)), int(round(radius))))
+        diagnostics.append({
+            "area": round(area),
+            "radius": round(float(radius), 1),
+            "circularity": round(float(circularity), 3),
+            "aspect": round(float(aspect), 3),
+            "fill": round(float(fill_ratio), 3),
+        })
 
-    return deduplicate_circles(detections)
+        if circularity >= 0.38 and aspect <= 1.55 and fill_ratio >= 0.30:
+            detections.append(
+                (int(round(cx)), int(round(cy)), int(round(radius)))
+            )
+
+    return deduplicate_circles(detections), mask, threshold, diagnostics
 
 
 def classify_radius(radius, classes):
@@ -130,28 +159,31 @@ def classify_radius(radius, classes):
 
 
 def appearance_hint(image, x, y, radius):
-    """Report a simple finish cue; it is not a denomination classifier."""
+    """Simple visual cue; this does not identify a coin denomination."""
     h, w = image.shape[:2]
     x1, x2 = max(0, x - radius), min(w, x + radius + 1)
     y1, y2 = max(0, y - radius), min(h, y + radius + 1)
     crop = image[y1:y2, x1:x2]
     if crop.size == 0:
-        return "appearance unavailable"
+        return "unavailable"
 
     yy, xx = np.ogrid[y1:y2, x1:x2]
-    circle_mask = ((xx - x) ** 2 + (yy - y) ** 2) <= max(1, radius - 3) ** 2
+    circle_mask = (
+        (xx - x) ** 2 + (yy - y) ** 2
+    ) <= max(1, radius - 3) ** 2
+
     hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
     pixels = hsv[circle_mask]
     if pixels.size == 0:
-        return "appearance unavailable"
+        return "unavailable"
 
-    median_saturation = float(np.median(pixels[:, 1]))
-    median_value = float(np.median(pixels[:, 2]))
-    if median_saturation > 65:
-        return "more colour-saturated finish"
-    if median_value > 185:
-        return "bright / low-saturation metallic appearance"
-    return "darker / low-saturation metallic appearance"
+    saturation = float(np.median(pixels[:, 1]))
+    value = float(np.median(pixels[:, 2]))
+    if saturation > 65:
+        return "colour-saturated"
+    if value > 185:
+        return "bright, low-saturation metal-like"
+    return "darker, low-saturation metal-like"
 
 
 def main():
@@ -166,7 +198,6 @@ def main():
     image_path = Path(args.image)
     if not image_path.is_absolute():
         image_path = ROOT / image_path
-
     if not image_path.exists():
         print("Demo image missing; generating a synthetic test image.")
         generate_sample(image_path)
@@ -178,10 +209,16 @@ def main():
     config = json.loads(
         (ROOT / "coin_config.json").read_text(encoding="utf-8")
     )
+
+    diagnostics = []
+    mask = None
     if args.method == "hough":
         circles = detect_hough(image)
     else:
-        circles = detect_contours(image)
+        circles, mask, threshold, diagnostics = detect_contours(image)
+        print(f"Background-distance threshold: {threshold}")
+        print(f"Foreground mask coverage: {np.count_nonzero(mask) / mask.size:.1%}")
+        print(f"Candidate contour diagnostics: {diagnostics}")
 
     annotated = image.copy()
     totals = {}
@@ -197,12 +234,14 @@ def main():
         cv2.circle(annotated, (x, y), radius, color, 3, cv2.LINE_AA)
         cv2.circle(annotated, (x, y), 3, (255, 0, 0), -1)
         cv2.putText(
-            annotated, f"{index}: {name}", (x - radius, max(20, y - radius - 8)),
+            annotated,
+            f"{index}: {name}",
+            (x - radius, max(20, y - radius - 8)),
             cv2.FONT_HERSHEY_SIMPLEX, 0.43, color, 1, cv2.LINE_AA
         )
 
     cv2.putText(
-        annotated, f"Objects detected: {len(circles)}", (18, 28),
+        annotated, f"Coin candidates: {len(circles)}", (18, 28),
         cv2.FONT_HERSHEY_SIMPLEX, 0.72, (20, 20, 20), 2, cv2.LINE_AA
     )
     cv2.putText(
@@ -213,17 +252,7 @@ def main():
     output = ROOT / "output"
     output.mkdir(exist_ok=True)
     target = output / f"coin_counter_{args.method}.jpg"
-    mask_path = output / f"coin_mask_{args.method}.png"
     cv2.imwrite(str(target), annotated)
-
-    if args.method == "contours":
-        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-        hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
-        foreground = ((gray < 238) | (hsv[:, :, 1] > 28)).astype(np.uint8) * 255
-        size = max(5, int(min(gray.shape[:2]) * 0.012) | 1)
-        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))
-        foreground = cv2.morphologyEx(foreground, cv2.MORPH_CLOSE, kernel, iterations=2)
-        cv2.imwrite(str(mask_path), foreground)
 
     print(f"Detection method: {args.method}")
     print(f"Detected coin candidates: {len(circles)}")
@@ -238,13 +267,19 @@ def main():
         print(f"{name}: {count}")
     print(f"Illustrative total: EGP {total_value:.2f}")
     print("Saved:", target)
-    if args.method == "contours":
+
+    if mask is not None:
+        mask_path = output / "coin_mask_contours.png"
+        cv2.imwrite(str(mask_path), mask)
         print("Saved foreground mask:", mask_path)
+
     print("Radius classes are illustrative sample settings, not verified coin specifications.")
     print("Appearance cues describe colour/brightness only; they do not prove denomination.")
 
     if not args.no_display:
         cv2.imshow(f"Coin Counter - {args.method}", annotated)
+        if mask is not None:
+            cv2.imshow("Contour Foreground Mask", mask)
         cv2.waitKey(0)
         cv2.destroyAllWindows()
 
