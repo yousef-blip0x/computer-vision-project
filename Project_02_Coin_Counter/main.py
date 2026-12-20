@@ -209,7 +209,9 @@ def detect_contours(image):
             reasons.append("radius-too-small")
         if radius > maximum_radius:
             reasons.append("radius-too-large")
-        if circularity < 0.30:
+        # Coin-face decorations and partial foreground masks can lower circularity.
+        # Keep plausible near-round regions; duplicate suppression merges fragments.
+        if circularity < 0.20:
             reasons.append("low-circularity")
         if aspect > 1.8:
             reasons.append("non-circular-bounds")
