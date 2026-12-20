@@ -54,34 +54,44 @@ def detect_hough(image):
 
 def detect_hough_validated(image):
     """
-    Hybrid main mode:
-    1. Generate Hough circle proposals from the blurred grayscale image.
-    2. Use the independently segmented outer coin regions to reject inner rings
-       and duplicate decorative circles.
-    3. Keep the contour's outer-boundary geometry for the final measurement.
-
-    Raw Hough output remains available with --method hough-raw.
+    Hybrid mode: contour segmentation defines the outer coin candidates;
+    Hough proposals are checked as supporting evidence. A loose match is
+    reported as a contour fallback, not incorrectly labelled Hough-confirmed.
     """
     raw_candidates = detect_hough(image)
     contour_result = detect_contours(image)
     contour_candidates = contour_result[0]
 
-    validated = []
+    hybrid_candidates = []
     match_details = []
+    hough_confirmed = 0
+    contour_fallbacks = 0
+
     for cx, cy, cr in contour_candidates:
         nearby = []
         for hx, hy, hr in raw_candidates:
             distance = float(np.hypot(cx - hx, cy - hy))
             radius_ratio = min(cr, hr) / max(cr, hr)
+            # Broad window: retain a possible association for diagnostics.
             distance_limit = max(52.0, 0.45 * cr)
-
             if distance <= distance_limit and radius_ratio >= 0.45:
                 score = (distance / max(cr, 1.0)) + abs(1.0 - radius_ratio)
                 nearby.append((score, hx, hy, hr, distance, radius_ratio))
 
         if nearby:
             best = min(nearby, key=lambda item: item[0])
-            validated.append((cx, cy, cr))
+            # Strict agreement is needed before calling Hough a confirmation.
+            strong_distance_limit = max(24.0, 0.30 * cr)
+            is_strong = (
+                best[4] <= strong_distance_limit and best[5] >= 0.70
+            )
+            if is_strong:
+                status = "Hough-confirmed outer coin"
+                hough_confirmed += 1
+            else:
+                status = "contour fallback; Hough match is weak"
+                contour_fallbacks += 1
+
             match_details.append({
                 "contour_center": [cx, cy],
                 "hough_center": [best[1], best[2]],
@@ -89,16 +99,23 @@ def detect_hough_validated(image):
                 "hough_radius": best[3],
                 "center_distance": round(best[4], 1),
                 "radius_ratio": round(best[5], 2),
-                "status": "Hough-supported outer coin",
+                "status": status,
             })
         else:
+            contour_fallbacks += 1
             match_details.append({
                 "contour_center": [cx, cy],
                 "contour_radius": cr,
                 "status": "contour fallback; no nearby Hough proposal",
             })
 
-    return validated, len(raw_candidates), len(validated), match_details
+        # Preserve the measured outer-boundary geometry from contours.
+        hybrid_candidates.append((cx, cy, cr))
+
+    return (
+        hybrid_candidates, len(raw_candidates), hough_confirmed,
+        contour_fallbacks, match_details
+    )
 
 
 def create_foreground_mask(image):
@@ -367,11 +384,15 @@ def main():
     mask = None
     component_debug = None
     if args.method == "hough":
-        circles, raw_count, validated_count, match_details = detect_hough_validated(image)
+        (
+            circles, raw_count, hough_confirmed, contour_fallbacks, match_details
+        ) = detect_hough_validated(image)
         print(f"Raw Hough proposals: {raw_count}")
-        print(f"Hough-supported / contour-validated coin candidates: {validated_count}")
+        print(f"Strong Hough confirmations: {hough_confirmed}")
+        print(f"Contour fallbacks: {contour_fallbacks}")
+        print(f"Final hybrid coin candidates: {len(circles)}")
         print("Hybrid matching diagnostics:", match_details)
-        print("Detection pipeline: Hough proposals + contour outer-boundary validation")
+        print("Detection pipeline: Hough proposals + contour outer-boundary measurements")
     elif args.method == "hough-raw":
         circles = detect_hough(image)
         print(f"Unfiltered raw Hough candidates: {len(circles)}")
