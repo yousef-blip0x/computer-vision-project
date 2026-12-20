@@ -1,0 +1,8 @@
+{
+  "note": "Illustrative pixel-radius bins for the generated demo only. They are NOT verified Egyptian coin specifications. Recalibrate for real photographs using a known reference object.",
+  "classes": [
+    {"name": "25 piastres (demo class)", "value_egp": 0.25, "min_radius_px": 32, "max_radius_px": 44},
+    {"name": "50 piastres (demo class)", "value_egp": 0.50, "min_radius_px": 45, "max_radius_px": 57},
+    {"name": "1 EGP (demo class)", "value_egp": 1.00, "min_radius_px": 58, "max_radius_px": 72}
+  ]
+}
