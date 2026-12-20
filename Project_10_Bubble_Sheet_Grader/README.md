@@ -35,6 +35,10 @@ Outputs are saved in `output/`.
 ## Template requirement
 The coordinates in this educational prototype match the included generated template. For a real printed sheet, preserve the template layout or update the bubble-center coordinates and answer key to match your own design. The included sample intentionally contains a multiple-mark and a blank response to exercise exception handling.
 
+## Observed demo result
+
+The generated answer sheet scored **3/5**: Questions 1–3 matched the answer key, Question 4 was flagged as ambiguous because multiple choices were marked, and Question 5 was flagged as blank. This demonstrates the scoring and exception-handling paths on the included template, not validated exam-grading accuracy.
+
 ## Limitations
 Reliable OMR needs consistent printing, page alignment, calibrated bubble coordinates, and carefully chosen fill thresholds. This prototype is a single-sheet demonstration, not a validated high-volume exam system.
 
