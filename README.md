@@ -30,7 +30,21 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Each project is self-contained. Change into its folder and run `python main.py`. If the expected sample input is missing, the project creates a deterministic synthetic test image in its `images/` directory.
+Each project has its own README with its input format, processing pipeline, alternatives, and run commands.
+
+### Project 01 — Document Scanner
+
+The repository includes a sample document image. From the repository root:
+
+```powershell
+cd Project_01_Document_Scanner
+python main.py
+python main.py --mode manual
+```
+
+### Projects 02–10
+
+These projects include deterministic sample generators. When a default sample is missing, the project creates a synthetic input automatically. Run a project from its folder with `python main.py`.
 
 Project 07 also includes an optional Streamlit interface:
 
@@ -41,17 +55,17 @@ streamlit run app.py
 
 ## Run all demos on Windows
 
-After syncing this repository and installing the requirements, run this from the repository root:
+After syncing the repository and installing the requirements, run this from the repository root:
 
 ```powershell
-.\\run_all_demos.ps1
+.\run_all_demos.ps1
 ```
 
-This executes Projects 02–10 without opening image windows. Missing sample inputs are generated automatically, and outputs are saved in each project's `output/` folder. The script prints a pass/fail summary.
+This executes Projects 02–10 without opening image windows. Missing sample inputs are generated automatically, and outputs are saved in each project's `output/` folder. The script prints a pass/fail summary. Project 01 is run separately because its scanner uses an interactive image window for manual corner selection.
 
 ## Synthetic sample data
 
-Synthetic sample generators are included so every project can be run without collecting photographs first. Generated inputs are clearly labelled and are intended for algorithm demonstrations and repeatable testing. They are **not** substitutes for real-world validation, verified currency measurements, calibrated camera data, or genuine photographs. Each README describes what is needed to replace the sample with real data.
+Synthetic sample generators are included so Projects 02–10 can be run without collecting photographs first. Generated inputs are clearly labelled and are intended for algorithm demonstrations and repeatable testing. They are **not** substitutes for real-world validation, verified currency measurements, calibrated camera data, or genuine photographs. Each README describes what is needed to replace the sample with real data.
 
 ## Creativity and alternatives
 
@@ -59,6 +73,6 @@ Each project includes at least one comparison, alternative algorithm, calibratio
 
 ## Repository conventions
 
-- Each project contains its own `main.py`, sample generator, and README.
+- Each project contains its own `main.py`, supporting code or sample generator, and README.
 - Generated results are written to each project's `output/` directory.
-- Do not commit personal IDs, private photos, credentials, or sensitive data.
+- Do not commit personal IDs, private photos, credentials, secrets, datasets, or unnecessary large media.
