@@ -111,7 +111,9 @@ def watershed_split(image, mask):
         sure_foreground, connectivity=8
     )
 
-    markers = np.zeros((h, w), dtype=np.int32)
+    # Watershed marker 1 is known background, labels 2+ are object seeds,
+    # and 0 is reserved for the uncertain boundary area.
+    markers = np.ones((h, w), dtype=np.int32)
     next_label = 2
     minimum_seed_area = max(25, int(h * w * 0.00008))
     for label in range(1, count):
@@ -123,9 +125,8 @@ def watershed_split(image, mask):
     if seed_count == 0:
         return [], seed_count, 0
 
-    unknown = (sure_background > 0) & (markers == 0)
+    unknown = (sure_background > 0) & (sure_foreground == 0)
     markers[unknown] = 0
-    markers[markers == 0] = 1
     markers = cv2.watershed(image.copy(), markers)
 
     regions = []
