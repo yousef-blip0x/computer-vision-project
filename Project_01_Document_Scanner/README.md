@@ -62,7 +62,6 @@ Adaptive thresholding is the main scanning method, while Otsu thresholding provi
 
 ## 5. Project Structure
 
-```text
 Project_01_Document_Scanner/
 │
 ├── images/
@@ -73,10 +72,13 @@ Project_01_Document_Scanner/
 │   ├── scanned_bw.jpg
 │   └── scanned_otsu.jpg
 │
+├── screenshots/
+│   ├── demo.png
+│   └── demo-2.png
+│
 ├── main.py
 ├── scanner_utils.py
 └── README.md
-```
 
 ## 6. Technologies Used
 
@@ -138,6 +140,7 @@ The application generates three processed images:
 
 All results are automatically saved inside the `output` directory.
 
+
 ## 9. Demonstration
 
 ### Application Demonstration
@@ -147,15 +150,19 @@ All results are automatically saved inside the `output` directory.
 ![Document Scanner Results](screenshots/demo-2.png)
 
 ### Original Document
+
 ![Original Document](images/document.jpg)
 
 ### Perspective Corrected Document
+
 ![Scanned Color](output/scanned_color.jpg)
 
 ### Adaptive Thresholding
+
 ![Adaptive Threshold](output/scanned_bw.jpg)
 
 ### Otsu Thresholding - Alternative Method
+
 ![Otsu Threshold](output/scanned_otsu.jpg)
 
 ## 10. What I Learned
