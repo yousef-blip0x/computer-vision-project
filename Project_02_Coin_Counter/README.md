@@ -32,12 +32,30 @@ python main.py
 python main.py --method contours
 python main.py --image images/coins.jpg --method hough
 python main.py --image images/coins.jpg --method hough-raw
+python main.py --image images/coins.jpg --method hough-raw
 python main.py --image images/coins.jpg --method contours
 ```
 If `images/coins_demo.jpg` is missing, `sample_data.py` generates it automatically. Annotated outputs are saved in `output/`.
 
 ## Calibration
 The five-coin illustrative sample currently separates into three small visual-size candidates (109–114 px radius) and two large candidates (138–151 px radius). These are image-specific pixel measurements, not physical coin dimensions. To classify real EGP denominations, use a known reference object in the same plane, establish the physical scale, confirm the visible coin identities, and only then update `coin_config.json`.
+
+## Observed test results
+
+On the five-coin illustrative image (`images/coins.jpg`), the manually inspected outer boundaries and program output gave:
+
+| Method / measurement | Result |
+|---|---:|
+| Standalone contour candidates | 5 |
+| Raw Hough proposals | 41 |
+| Strong Hough centre/radius confirmations in hybrid mode | 3 of 5 |
+| Contour fallbacks in hybrid mode | 2 |
+| Final hybrid candidates | 5 |
+| Visual size groups | 3 small, 2 large |
+
+The contour output was visually checked against the image and its five circles aligned with the five outer coin boundaries. The hybrid output retains those same five contour-measured boundaries, while reporting which Hough proposals strongly agree and which require contour fallback. The raw Hough count of 41 is an over-detection result and is not presented as a successful standalone coin count.
+
+These are results for this one illustrative image, not a general accuracy claim or a verified denomination/value evaluation.
 
 ## Demonstration
 After running both methods, the results are saved here:
