@@ -48,9 +48,8 @@ Run using:
 ```bash
 python main.py --mode manual
 ```
-**Test Result:** Manual corner selection was successfully
-tested, producing a perspective-corrected scan measuring
-620 × 896 pixels.
+
+**Test Result:** Manual corner selection was successfully tested, producing a perspective-corrected scan measuring 620 × 896 pixels.
 
 ### B. Alternative Thresholding Methods
 
@@ -65,23 +64,23 @@ Adaptive thresholding is the main scanning method, while Otsu thresholding provi
 
 ## 5. Project Structure
 
+```text
 Project_01_Document_Scanner/
-│
 ├── images/
 │   └── document.jpg
-│
 ├── output/
 │   ├── scanned_color.jpg
 │   ├── scanned_bw.jpg
 │   └── scanned_otsu.jpg
-│
 ├── screenshots/
 │   ├── demo.png
-│   └── demo-2.png
-│
+│   ├── demo-2.png
+│   ├── manual_demo.png
+│   └── manual_demo_2.png
 ├── main.py
 ├── scanner_utils.py
 └── README.md
+```
 
 ## 6. Technologies Used
 
@@ -143,7 +142,6 @@ The application generates three processed images:
 
 All results are automatically saved inside the `output` directory.
 
-
 ## 9. Demonstration
 
 ### Application Demonstration
@@ -164,15 +162,15 @@ All results are automatically saved inside the `output` directory.
 
 ![Adaptive Threshold](output/scanned_bw.jpg)
 
-### Otsu Thresholding - Alternative Method
+### Otsu Thresholding — Alternative Method
 
 ![Otsu Threshold](output/scanned_otsu.jpg)
 
 ### Manual Corner Selection Demonstration
 
-![Manual Selection - Screenshot 1](screenshots/manual_demo.png)
+![Manual Selection — Screenshot 1](screenshots/manual_demo.png)
 
-![Manual Selection - Screenshot 2](screenshots/manual_demo_2.png)
+![Manual Selection — Screenshot 2](screenshots/manual_demo_2.png)
 
 ## 10. What I Learned
 
@@ -187,4 +185,4 @@ Implementing manual corner selection and comparing adaptive thresholding with Ot
 **Course:** CSE381 – Computer Vision  
 **University:** MSA University  
 **Project:** Individual Computer Vision Portfolio  
-**Author:** Yousef Mohamed 237575
+**Author:** Yousef Mohamed
