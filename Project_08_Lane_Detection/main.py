@@ -50,8 +50,8 @@ def main():
     h,w = image.shape[:2]
     edges = make_edges(image,args.edge)
     roi = np.zeros_like(edges)
-    polygon = np.array([[(int(.08*w),h),(int(.39*w),int(.55*h)),
-                         (int(.61*w),int(.55*h)),(int(.92*w),h)]], dtype=np.int32)
+    polygon = np.array([[(int(.02*w),h),(int(.25*w),int(.40*h)),
+                         (int(.75*w),int(.40*h)),(int(.98*w),h)]], dtype=np.int32)
     cv2.fillPoly(roi,polygon,255)
     masked = cv2.bitwise_and(edges,roi)
     lines = cv2.HoughLinesP(masked,1,np.pi/180,threshold=35,
