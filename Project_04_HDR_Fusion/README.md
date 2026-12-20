@@ -23,6 +23,11 @@ python main.py --images images/under.jpg images/normal.jpg images/over.jpg
 ```
 If the default bracket is missing, `sample_data.py` generates a synthetic three-exposure set. Outputs are saved in `output/`.
 
+## Demonstration
+![Mertens exposure fusion](output/hdr_mertens.jpg)
+
+![Exposure-weighted average alternative](output/hdr_weighted_average.jpg)
+
 ## Real capture guidance
 Use three or more photos of the same static scene with different exposure settings. Keep the camera fixed; moving objects and camera motion can cause ghosting. For a phone, use exposure compensation or manual exposure while keeping focus and framing consistent.
 

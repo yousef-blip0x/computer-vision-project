@@ -24,6 +24,11 @@ python main.py --images images/left.jpg images/center.jpg images/right.jpg
 ```
 If the default views do not exist, `sample_data.py` generates three overlapping synthetic views. Output: `output/panorama_sift.jpg` or `output/panorama_orb.jpg`.
 
+## Demonstration
+![SIFT panorama result](output/panorama_sift.jpg)
+
+![ORB panorama alternative](output/panorama_orb.jpg)
+
 ## Capture guidance
 For real scenes, take 3+ photos from the same position with roughly 30–50% overlap. Avoid moving objects and large parallax; keep exposure and focus consistent.
 

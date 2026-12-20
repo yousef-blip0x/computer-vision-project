@@ -25,6 +25,11 @@ python main.py --image images/my_dashcam_frame.jpg
 ```
 Outputs are saved in `output/`.
 
+## Demonstration
+![Canny lane detection](output/lane_detection_canny.jpg)
+
+![Sobel edge alternative](output/lane_detection_sobel.jpg)
+
 ## Limitations
 This is a single-frame classical baseline. It does not track lanes over time, estimate metric road geometry, or guarantee safe driving decisions. Shadows, worn paint, curves, weather, and vehicle occlusion can cause errors.
 

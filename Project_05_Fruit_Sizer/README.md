@@ -24,6 +24,11 @@ python main.py --image images/my_fruit.jpg --pixels-per-cm 18.6
 ```
 Outputs are written to `output/`.
 
+## Demonstration
+![HSV fruit measurement](output/fruit_sizing_hsv.jpg)
+
+![Fruit segmentation mask](output/fruit_mask_hsv.png)
+
 ## Calibration
 For a real photograph, put a ruler or reference card on the same plane as the fruit. Measure a known segment in pixels and divide by its real length in centimetres to obtain pixels/cm. The default 20 pixels/cm value belongs only to the generated sample.
 

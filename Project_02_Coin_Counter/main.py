@@ -52,7 +52,7 @@ def classify_radius(radius, classes):
 
 def main():
     parser = argparse.ArgumentParser(description="Egyptian Coin Counter and Sorter")
-    parser.add_argument("--image", default="images/coins.jpg")
+    parser.add_argument("--image", default="images/coins_demo.jpg")
     parser.add_argument("--method", choices=["hough", "contours"], default="hough")
     parser.add_argument("--no-display", action="store_true")
     args = parser.parse_args()
@@ -61,7 +61,7 @@ def main():
     if not image_path.is_absolute():
         image_path = ROOT / image_path
     if not image_path.exists():
-        print("Sample image missing; generating a synthetic test image.")
+        print("Demo image missing; generating a synthetic test image.")
         generate_sample(image_path)
     image = cv2.imread(str(image_path))
     if image is None:
@@ -88,21 +88,21 @@ def main():
     y = 30
     cv2.putText(annotated, f"Coins detected: {len(circles)}", (20, y),
                 cv2.FONT_HERSHEY_SIMPLEX, .8, (20, 20, 20), 2)
-    cv2.putText(annotated, f"Demo total: EGP {total_value:.2f}", (20, y+34),
+    cv2.putText(annotated, f"DEMO total: EGP {total_value:.2f}", (20, y+34),
                 cv2.FONT_HERSHEY_SIMPLEX, .8, (20, 20, 20), 2)
 
     output = ROOT / "output"
     output.mkdir(exist_ok=True)
-    cv2.imwrite(str(output / f"coin_counter_{args.method}.jpg"), annotated)
+    target = output / f"coin_counter_{args.method}.jpg"
+    cv2.imwrite(str(target), annotated)
 
     print(f"Detection method: {args.method}")
     print(f"Detected circles: {len(circles)}")
     for name, count in sorted(totals.items()):
         print(f"{name}: {count}")
     print(f"Illustrative total: EGP {total_value:.2f}")
-    print("Saved:", output / f"coin_counter_{args.method}.jpg")
-    if "synthetic" in str(image_path).lower() or image_path.name == "coins.jpg":
-        print("Reminder: radius bins are demo settings, not verified real-coin calibration.")
+    print("Saved:", target)
+    print("Radius bins are synthetic demo settings, not verified real-coin calibration.")
 
     if not args.no_display:
         cv2.imshow("Coin Counter", annotated)

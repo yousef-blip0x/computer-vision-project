@@ -24,6 +24,11 @@ python main.py --image images/my_tag.jpg
 ```
 Results are saved in `output/`.
 
+## Demonstration
+![Rectified sample card](output/rectified_color.jpg)
+
+![CLAHE contrast enhancement](output/enhanced_clahe.jpg)
+
 ## Input guidance and privacy
 Use a non-sensitive sample card or luggage tag, with all four edges visible and a plain background. Do not commit real ID numbers, addresses, faces, passport details, or other personal data to a public repository. Redact information before sharing.
 

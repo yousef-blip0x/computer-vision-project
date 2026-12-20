@@ -27,6 +27,11 @@ streamlit run app.py
 ```
 Outputs are saved in `output/`.
 
+## Demonstration
+![Simulated Bayer mosaic](output/bayer_mosaic.png)
+
+![Processed ISP output](output/isp_processed.png)
+
 ## Input note
 The bundled sample is a simulated RGGB mosaic, not a camera manufacturer's RAW file. A real sensor file requires knowledge of its Bayer pattern, bit depth, black level, and camera-specific metadata.
 

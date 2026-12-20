@@ -26,6 +26,11 @@ python main.py --image images/my_court_photo.jpg
 ```
 Outputs are saved in `output/`.
 
+## Demonstration
+![Top-down sports court](output/court_top_down.jpg)
+
+![Player projection view](output/court_player_projection.jpg)
+
 ## Limitations
 The simple green-colour mask assumes the court is visually separable from its surroundings. Non-green courts, advertising boards, shadows, occlusion, and curved lens distortion need additional calibration or a different segmentation strategy. The player point is manually supplied.
 

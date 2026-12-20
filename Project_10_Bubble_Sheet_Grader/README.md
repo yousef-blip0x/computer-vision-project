@@ -27,6 +27,11 @@ python main.py --image images/my_answer_sheet.jpg
 ```
 Outputs are saved in `output/`.
 
+## Demonstration
+![Graded bubble sheet](output/graded_sheet.jpg)
+
+![OMR binary threshold](output/omr_binary.png)
+
 ## Template requirement
 The coordinates in this educational prototype match the included generated template. For a real printed sheet, preserve the template layout or update the bubble-center coordinates and answer key to match your own design. The included sample intentionally contains a multiple-mark and a blank response to exercise exception handling.
 
