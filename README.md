@@ -39,6 +39,16 @@ cd Project_07_ISP_Demo
 streamlit run app.py
 ```
 
+## Run all demos on Windows
+
+After syncing this repository and installing the requirements, run this from the repository root:
+
+```powershell
+.\\run_all_demos.ps1
+```
+
+This executes Projects 02–10 without opening image windows. Missing sample inputs are generated automatically, and outputs are saved in each project's `output/` folder. The script prints a pass/fail summary.
+
 ## Synthetic sample data
 
 Synthetic sample generators are included so every project can be run without collecting photographs first. Generated inputs are clearly labelled and are intended for algorithm demonstrations and repeatable testing. They are **not** substitutes for real-world validation, verified currency measurements, calibrated camera data, or genuine photographs. Each README describes what is needed to replace the sample with real data.
