@@ -60,9 +60,13 @@ These are results for this one illustrative image, not a general accuracy claim 
 ## Demonstration
 After running both methods, the results are saved here:
 
-![Hough proposals validated by contour outer boundaries](output/coin_counter_hough.jpg)
+![Hybrid Hough proposals validated by contour outer boundaries](output/coin_counter_hough.jpg)
 
 ![Contour segmentation alternative](output/coin_counter_contours.jpg)
+
+The following diagnostic intentionally shows the unfiltered raw Hough over-detection (41 proposals on this five-coin sample):
+
+![Raw Hough over-detection diagnostic](output/coin_counter_hough-raw.jpg)
 
 The contour method also saves its foreground mask as `output/coin_mask_contours.png` and a colour-coded connected-component map as `output/coin_components_debug.png`.
 
