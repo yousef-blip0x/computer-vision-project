@@ -1,11 +1,39 @@
-# Required exclusions and local-only files
+# Python environments and bytecode
 .venv/
 venv/
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+
+# Local editors and operating-system files
 .vscode/
 .DS_Store
 Thumbs.db
-*.tmp
+
+# Local configuration and secrets
 .env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Test and tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Large/raw data: keep small curated demo inputs in project images/ folders
+datasets/
+notebooks/
+data/raw/
+media/raw/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.zip
+*.pt
+*.pth
+*.onnx
+
+# Temporary files
+*.tmp
