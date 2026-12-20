@@ -54,14 +54,13 @@ def detect_hough(image):
 
 def create_foreground_mask(image):
     """
-    Estimate the background colour from the image border, then segment
-    pixels with a significant Lab colour distance from that background.
-    This is less dependent on one fixed grayscale threshold.
+    Estimate the background from border pixels in Lab space, then segment
+    pixels that differ from that background. Opening is performed BEFORE
+    closing so thin bridges between separate coins are removed.
     """
     lab = cv2.cvtColor(image, cv2.COLOR_BGR2LAB)
     h, w = lab.shape[:2]
     band = max(3, min(h, w) // 35)
-
     border_pixels = np.concatenate([
         lab[:band, :, :].reshape(-1, 3),
         lab[-band:, :, :].reshape(-1, 3),
@@ -77,32 +76,71 @@ def create_foreground_mask(image):
     otsu_value, _ = cv2.threshold(
         distance_u8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU
     )
-    # Avoid accepting tiny compression/noise variations as foreground.
     threshold = max(12, int(otsu_value))
-    _, mask = cv2.threshold(
-        distance_u8, threshold, 255, cv2.THRESH_BINARY
-    )
+    _, mask = cv2.threshold(distance_u8, threshold, 255, cv2.THRESH_BINARY)
 
     short_side = min(h, w)
-    close_size = max(5, int(short_side * 0.012) | 1)
-    close_kernel = cv2.getStructuringElement(
-        cv2.MORPH_ELLIPSE, (close_size, close_size)
-    )
+    # Opening removes narrow pixel bridges between neighbouring coin regions.
+    open_size = max(7, int(short_side * 0.018) | 1)
     open_kernel = cv2.getStructuringElement(
-        cv2.MORPH_ELLIPSE, (3, 3)
+        cv2.MORPH_ELLIPSE, (open_size, open_size)
     )
-
-    mask = cv2.morphologyEx(
-        mask, cv2.MORPH_CLOSE, close_kernel, iterations=2
+    close_kernel = cv2.getStructuringElement(
+        cv2.MORPH_ELLIPSE, (5, 5)
     )
-    mask = cv2.morphologyEx(
-        mask, cv2.MORPH_OPEN, open_kernel, iterations=1
-    )
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, open_kernel, iterations=1)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, close_kernel, iterations=1)
     return mask, threshold, background_lab
 
 
+def watershed_split(image, mask):
+    """Split weakly connected foreground objects using distance-transform seeds."""
+    h, w = mask.shape[:2]
+    small_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    sure_background = cv2.dilate(mask, small_kernel, iterations=2)
+
+    distance = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
+    max_distance = float(distance.max())
+    if max_distance <= 0:
+        return [], 0, 0
+
+    seed_threshold = max(5.0, max_distance * 0.32)
+    sure_foreground = (distance >= seed_threshold).astype(np.uint8) * 255
+
+    count, seed_labels, stats, _ = cv2.connectedComponentsWithStats(
+        sure_foreground, connectivity=8
+    )
+
+    markers = np.zeros((h, w), dtype=np.int32)
+    next_label = 2
+    minimum_seed_area = max(25, int(h * w * 0.00008))
+    for label in range(1, count):
+        if stats[label, cv2.CC_STAT_AREA] >= minimum_seed_area:
+            markers[seed_labels == label] = next_label
+            next_label += 1
+
+    seed_count = next_label - 2
+    if seed_count == 0:
+        return [], seed_count, 0
+
+    unknown = (sure_background > 0) & (markers == 0)
+    markers[unknown] = 0
+    markers[markers == 0] = 1
+    markers = cv2.watershed(image.copy(), markers)
+
+    regions = []
+    for label in range(2, int(markers.max()) + 1):
+        region = (markers == label).astype(np.uint8) * 255
+        if cv2.countNonZero(region) > 0:
+            regions.append(region)
+    return regions, seed_count, len(regions)
+
+
 def detect_contours(image):
-    """Alternative detector: background segmentation + external contour geometry."""
+    """
+    Alternative detector: background segmentation, morphological bridge
+    removal, connected components, and watershed fallback for merged blobs.
+    """
     mask, threshold, background_lab = create_foreground_mask(image)
     h, w = image.shape[:2]
     image_area = h * w
@@ -111,13 +149,34 @@ def detect_contours(image):
     minimum_radius = max(14, int(min(h, w) * 0.018))
     maximum_radius = int(min(h, w) * 0.24)
 
-    contours, _ = cv2.findContours(
-        mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+    component_count, labels, stats, _ = cv2.connectedComponentsWithStats(
+        mask, connectivity=8
     )
+    component_count -= 1
+    candidate_regions = []
+
+    # Prefer directly separated components. Use watershed if the mask still
+    # contains one or two merged regions, as seen in some reflective samples.
+    if 3 <= component_count <= 12:
+        for label in range(1, component_count + 1):
+            region = (labels == label).astype(np.uint8) * 255
+            candidate_regions.append(region)
+        seed_count = component_count
+        watershed_count = 0
+        split_method = "opened connected components"
+    else:
+        candidate_regions, seed_count, watershed_count = watershed_split(image, mask)
+        split_method = "distance-transform watershed"
 
     detections = []
     diagnostics = []
-    for contour in contours:
+    for region_index, region in enumerate(candidate_regions, start=1):
+        contours, _ = cv2.findContours(
+            region, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+        )
+        if not contours:
+            continue
+        contour = max(contours, key=cv2.contourArea)
         area = float(cv2.contourArea(contour))
         perimeter = float(cv2.arcLength(contour, True))
         (cx, cy), radius = cv2.minEnclosingCircle(contour)
@@ -138,14 +197,15 @@ def detect_contours(image):
             reasons.append("radius-too-small")
         if radius > maximum_radius:
             reasons.append("radius-too-large")
-        if circularity < 0.38:
+        if circularity < 0.30:
             reasons.append("low-circularity")
-        if aspect > 1.55:
+        if aspect > 1.8:
             reasons.append("non-circular-bounds")
-        if fill_ratio < 0.30:
+        if fill_ratio < 0.22:
             reasons.append("low-fill")
 
         diagnostics.append({
+            "region": region_index,
             "area": round(area),
             "radius": round(float(radius), 1),
             "circularity": round(float(circularity), 3),
@@ -161,7 +221,16 @@ def detect_contours(image):
             )
 
     diagnostics.sort(key=lambda item: item["area"], reverse=True)
-    return deduplicate_circles(detections), mask, threshold, diagnostics[:12], len(contours)
+    return (
+        deduplicate_circles(detections),
+        mask,
+        threshold,
+        diagnostics[:12],
+        component_count,
+        seed_count,
+        watershed_count,
+        split_method,
+    )
 
 def classify_radius(radius, classes):
     for item in classes:
@@ -227,11 +296,16 @@ def main():
     if args.method == "hough":
         circles = detect_hough(image)
     else:
-        circles, mask, threshold, diagnostics, contour_count = detect_contours(image)
+        (
+            circles, mask, threshold, diagnostics, component_count,
+            seed_count, watershed_count, split_method
+        ) = detect_contours(image)
         print(f"Background-distance threshold: {threshold}")
         print(f"Foreground mask coverage: {np.count_nonzero(mask) / mask.size:.1%}")
-        print(f"External contours found: {contour_count}")
-        print(f"Largest contour diagnostics (up to 12): {diagnostics}")
+        print(f"Connected components after opening: {component_count}")
+        print(f"Watershed seeds / regions: {seed_count} / {watershed_count}")
+        print(f"Segmentation method: {split_method}")
+        print(f"Candidate region diagnostics (up to 12): {diagnostics}")
 
     annotated = image.copy()
     totals = {}
