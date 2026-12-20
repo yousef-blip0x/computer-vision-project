@@ -31,6 +31,10 @@ Outputs are saved in `output/`.
 
 ![Player projection view](output/court_player_projection.jpg)
 
+## Observed demo result
+
+On the generated court sample, the detected quadrilateral corners were approximately (182, 82), (821, 159), (911, 587), and (94, 547), with 79 Hough line detections in the rectified view. The manual player-projection option was also run. These are synthetic-sample results, not a benchmark on real sports footage.
+
 ## Limitations
 The simple green-colour mask assumes the court is visually separable from its surroundings. Non-green courts, advertising boards, shadows, occlusion, and curved lens distortion need additional calibration or a different segmentation strategy. The player point is manually supplied.
 
