@@ -32,6 +32,10 @@ If the default views do not exist, `sample_data.py` generates three overlapping 
 ## Capture guidance
 For real scenes, take 3+ photos from the same position with roughly 30–50% overlap. Avoid moving objects and large parallax; keep exposure and focus consistent.
 
+## Observed demo result
+
+On the generated three-view sample, SIFT matching produced 141/353 and 117/303 RANSAC inliers for the two joins (258/656 combined). ORB produced 553/980 and 405/708 (958/1,688 combined). These are sample-specific inlier counts, not a general panorama-quality benchmark.
+
 ## Limitations
 Feature-poor images, repeated patterns, moving subjects, severe parallax, or low overlap can make homography estimation fail. The synthetic sample validates the pipeline, not performance on every real scene.
 
